@@ -1,0 +1,46 @@
+{% macro file_drop(id, label="Upload Video", types="MP4, MOV") %}
+<div class="relative">
+    <input
+        type="file"
+        name="{{ id }}"
+        id="{{ id }}"
+        accept=".mp4,.mov,.webm"
+        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+    />
+
+    <label
+        for="{{ id }}"
+        class="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-slate-200 rounded-3xl bg-slate-50 hover:bg-slate-100 hover:border-indigo-300 transition-all duration-300 group"
+    >
+        <div class="flex flex-col items-center justify-center pt-5 pb-6">
+            <div
+                class="w-16 h-16 mb-4 bg-white rounded-2xl shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
+            >
+                <svg
+                    class="w-8 h-8 text-slate-400 group-hover:text-indigo-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                    />
+                </svg>
+            </div>
+
+            <p class="mb-2 text-sm text-slate-700 font-bold">
+                <span class="text-indigo-600">Click to upload</span> or drag and
+                drop
+            </p>
+            <p
+                class="text-xs text-slate-400 font-medium uppercase tracking-wider"
+            >
+                {{ types }}
+            </p>
+        </div>
+    </label>
+</div>
+{% endmacro %}

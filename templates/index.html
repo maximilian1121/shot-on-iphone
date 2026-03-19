@@ -1,0 +1,169 @@
+{% extends "base.html" %} {% import "macros.html" as ui %} {% block content %}
+<div class="max-w-5xl mx-auto py-10 px-4">
+    <div class="text-center mb-12">
+        <h1 class="text-5xl font-black text-slate-900 tracking-tight">
+            Shot on iPhoneify
+        </h1>
+        <p class="text-slate-500 mt-2">Make funny videos shot on iPhone</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2">
+            <div
+                id="drop-area"
+                class="bg-white p-2 rounded-3xl shadow-2xl border border-slate-100"
+            >
+                <form id="uploadForm" class="p-6">
+                    {{ ui.file_drop(id="vid", label="Drag & Drop Video",
+                    types="MP4, MOV, WEBM") }}
+                    <button
+                        type="submit"
+                        id="submitBtn"
+                        class="w-full mt-4 bg-black text-white py-4 rounded-2xl font-bold hover:bg-slate-800 transition-all"
+                    >
+                        Generate Video
+                    </button>
+                </form>
+
+                <div
+                    id="progressContainer"
+                    class="hidden p-8 border-t border-slate-50"
+                >
+                    <div class="flex justify-between mb-3 items-end">
+                        <div>
+                            <span
+                                class="block text-xs uppercase tracking-widest text-slate-400 font-bold"
+                                >Status</span
+                            >
+                            <span
+                                id="statusText"
+                                class="text-lg font-bold text-slate-800"
+                                >Processing...</span
+                            >
+                        </div>
+                        <span
+                            id="percentText"
+                            class="text-3xl font-black text-indigo-600"
+                            >0%</span
+                        >
+                    </div>
+
+                    <div
+                        class="w-full bg-slate-100 h-3 rounded-full overflow-hidden mb-6"
+                    >
+                        <div
+                            id="progressBar"
+                            class="bg-indigo-600 h-full transition-all duration-500"
+                            style="width: 0%"
+                        ></div>
+                    </div>
+
+                    <div
+                        class="bg-slate-900 rounded-xl p-4 font-mono text-[10px] text-green-400 h-32 overflow-y-auto shadow-inner"
+                        id="consoleLog"
+                    >
+                        <div class="opacity-50">> System initialized...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-1">
+            <h2
+                class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4"
+            >
+                Recent Shoots
+            </h2>
+            <div class="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+                {% for vid_id in videos %}
+                <a
+                    href="/watch/{{ vid_id }}"
+                    class="group flex items-center gap-4 bg-white p-2 rounded-2xl border border-slate-100 hover:shadow-lg transition-all"
+                >
+                    <div
+                        class="w-24 h-16 bg-slate-200 rounded-lg overflow-hidden flex-shrink-0"
+                    >
+                        <img
+                            src="/thumb/{{ vid_id }}"
+                            class="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                            onerror="
+                                this.src =
+                                    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+                            "
+                        />
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-sm font-bold text-slate-800 truncate">
+                            {{ vid_id }}
+                        </div>
+                        <div class="text-[10px] text-slate-400 font-mono">
+                            30 FPS • MP4
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const fileInput = document.getElementById("vid");
+    const dropArea = document.querySelector('label[for="vid"]');
+    const consoleLog = document.getElementById("consoleLog");
+
+    function addLog(msg) {
+        const div = document.createElement("div");
+        div.innerText = `> ${msg}`;
+        consoleLog.appendChild(div);
+        consoleLog.scrollTop = consoleLog.scrollHeight;
+    }
+
+    ["dragenter", "dragover"].forEach((n) =>
+        dropArea.addEventListener(n, () =>
+            dropArea.classList.add("border-indigo-500", "bg-indigo-50"),
+        ),
+    );
+    ["dragleave", "drop"].forEach((n) =>
+        dropArea.addEventListener(n, () =>
+            dropArea.classList.remove("border-indigo-500", "bg-indigo-50"),
+        ),
+    );
+
+    dropArea.addEventListener("drop", (e) => {
+        fileInput.files = e.dataTransfer.files;
+        addLog(`File attached: ${e.dataTransfer.files[0].name}`);
+    });
+
+    document.getElementById("uploadForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        document.getElementById("submitBtn").classList.add("hidden");
+        document.getElementById("progressContainer").classList.remove("hidden");
+
+        addLog("Uploading to server...");
+        const res = await fetch("/upload", { method: "POST", body: formData });
+        const { job_id } = await res.json();
+        addLog(`Job created: ${job_id}`);
+
+        const eventSource = new EventSource(`/events/${job_id}`);
+        eventSource.onmessage = (e) => {
+            const data = JSON.parse(e.data);
+            if (data.progress) {
+                document.getElementById("progressBar").style.width =
+                    data.progress + "%";
+                document.getElementById("percentText").innerText =
+                    data.progress + "%";
+            }
+            if (data.log) addLog(data.log);
+            if (data.status === "complete") {
+                addLog("Success! Redirecting...");
+                setTimeout(
+                    () => (window.location.href = `/watch/${job_id}`),
+                    1000,
+                );
+            }
+        };
+    };
+</script>
+{% endblock %}

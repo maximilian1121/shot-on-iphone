@@ -1,0 +1,22 @@
+{% extends "base.html" %} {% block content %}
+<div class="max-w-4xl mx-auto py-10 text-center">
+    <h1 class="text-2xl font-bold mb-6 text-slate-800">
+        Shot on iPhone! Not really
+    </h1>
+    <div
+        class="bg-black rounded-xl overflow-hidden shadow-2xl aspect-video flex items-center justify-center"
+    >
+        <video controls class="max-w-full max-h-full">
+            <source src="/video_file/{{ job_id }}" type="video/mp4" />
+        </video>
+    </div>
+    <div class="mt-8">
+        <a
+            href="/"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-6 py-3 rounded-lg transition-all"
+        >
+            Home
+        </a>
+    </div>
+</div>
+{% endblock %}
