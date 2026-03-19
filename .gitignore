@@ -1,3 +1,5 @@
 .env*
 working
 uploads
+__pycache__/
+.vscode
